@@ -1,0 +1,19 @@
+{
+  "discord_webhook_url": "https://discord.com/api/webhooks/XXXXXXXX/XXXXXXXX",
+  "interval_seconds": 120,
+  "mention": "",
+  "max_rent_eur": null,
+  "zones": [
+    {
+      "name": "Caen",
+      "enabled": true,
+      "bounds": {
+        "west": -0.48,
+        "north": 49.23,
+        "east": -0.28,
+        "south": 49.14
+      },
+      "postal_code_prefixes": ["14"]
+    }
+  ]
+}
