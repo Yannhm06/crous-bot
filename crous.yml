@@ -1,0 +1,47 @@
+name: CROUS Bot
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # toutes les 5 min (minimum GitHub ; en pratique parfois 5-15 min de retard)
+  workflow_dispatch:         # bouton "Run workflow" pour lancer a la main
+
+permissions:
+  contents: write            # pour sauvegarder state/seen.json dans le depot
+
+concurrency:
+  group: crous-bot
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Verification des logements
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          MENTION: ${{ vars.MENTION || '' }}
+          ZONES: ${{ vars.ZONES || 'Caen' }}
+          MAX_RENT_EUR: ${{ vars.MAX_RENT_EUR }}
+          DATA_DIR: state
+          PYTHONIOENCODING: utf-8
+        run: python crous_bot.py --once
+
+      - name: Sauvegarde de l'historique (+ anti-desactivation apres 60 jours)
+        run: |
+          git config user.name "crous-bot"
+          git config user.email "crous-bot@users.noreply.github.com"
+          git add -f state/seen.json
+          if ! git diff --cached --quiet; then
+            git commit -m "maj logements vus [skip ci]"
+          elif [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt $((45*86400)) ]; then
+            git commit --allow-empty -m "keepalive [skip ci]"
+          fi
+          git push || (git pull --rebase && git push)
